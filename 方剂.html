@@ -1,0 +1,645 @@
+<!--
+Copyright (c) 2026 myxckxc
+License: MIT + Commons Clause v1.0
+本项目仅允许个人自学、中医方剂学习、免费学术交流，
+严格禁止任何商业使用、付费售卖、付费课程、商业网站/小程序内嵌盈利，
+商用需单独联系作者获取书面授权。
+完整协议见仓库根目录 LICENSE 文件
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方一把-双模式猜方剂</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Microsoft YaHei,PingFang SC,sans-serif}
+body{background:#f4f6f8;padding:20px;max-width:1250px;margin:0 auto}
+.card{background:#fff;border-radius:20px;padding:28px 32px;box-shadow:0 4px 16px rgba(0,0,0.06);margin-bottom:24px}
+h1{text-align:center;font-size:26px;color:#0f172a;font-weight:600;margin-bottom:8px}
+.sub{text-align:center;color:#64748b;font-size:15px;margin-bottom:16px}
+.mode-box{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.mode-btn{padding:8px 20px;border-radius:999px;border:1px solid #007acc;background:#fff;color:#007acc;cursor:pointer;font-size:15px;transition:all 0.2s ease}
+.mode-btn.active{background:#007acc;color:#fff;box-shadow:0 2px 8px rgba(0,122,0.25)}
+.mode-btn:hover:not(.active){background:#f0f9ff}
+.reset-btn{padding:8px 20px;border-radius:999px;border:1px solid #ff4d4f;background:#fff;color:#ff4d4f;cursor:pointer;font-size:15px;transition:all 0.2s ease;margin-left:8px}
+.reset-btn:hover{background:#fff2f2}
+.showAnsBtn{padding:8px 20px;border-radius:999px;border:1px solid #ff9500;background:#fff;color:#ff9500;cursor:not-allowed;margin-left:8px;opacity:0.55;pointer-events:none;font-size:15px;transition:all 0.2s ease}
+.showAnsBtn.allow{cursor:pointer;background:#ff9500;color:#fff;opacity:1;pointer-events:auto;box-shadow:0 2px 8px rgba(255,149,0,0.25)}
+.showAnsBtn.allow:hover{background:#ff8800}
+.nextBtn{padding:8px 20px;border-radius:999px;border:1px solid #27ae60;background:#fff;color:#27ae60;cursor:not-allowed;margin-left:8px;font-size:15px;transition:all 0.2s ease}
+.nextBtn.allow{cursor:pointer;background:#27ae60;color:#fff;box-shadow:0 2px 8px rgba(39,174,96,0.25)}
+.nextBtn.allow:hover{background:#219653}
+.libBtn{padding:8px 20px;border-radius:999px;border:1px solid #722ed1;background:#fff;color:#722ed1;cursor:pointer;font-size:15px;transition:all 0.2s ease;margin-left:8px}
+.libBtn:hover{background:#f9f0ff}
+.clues{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:26px 0}
+.tag{background:#e6f7ff;color:#007acc;padding:8px 14px;border-radius:999px;font-size:14px;transition:0.2s}
+.tag.hide{background:#f5f7fa;color:#94a3b8}
+.input-wrapper{position:relative;flex:1;min-width:300px}
+.input{width:100%;padding:16px 20px;border:1px solid #e2e8f0;border-radius:14px 14px 0 0;font-size:18px;outline:none;border-bottom:none;background:#fcfdff;transition:border 0.2s}
+.input:focus{border-color:#007acc}
+.input.disabled{background:#f1f5f9;cursor:not-allowed;color:#64748b}
+.suggest{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #e2e8f0;border-radius:0 0 14px;max-height:220px;overflow-y:auto;z-index:10;box-shadow:0 6px 12px rgba(0,0,0.05)}
+.suggest-item{padding:12px 20px;font-size:16px;cursor:pointer;transition:background 0.15s}
+.suggest-item:hover{background:#f0f7ff}
+.btn{width:100%;padding:16px;background:#007acc;color:#fff;border:none;border-radius:14px;font-size:18px;margin-top:16px;transition:all 0.2s;font-weight:500}
+.btn.disabled{background:#94a3b8;cursor:not-allowed;box-shadow:none}
+.btn:active:not(.disabled){background:#005f99;transform:scale(0.995)}
+.result{text-align:center;font-size:19px;margin:14px 0;font-weight:600;padding:12px;border-radius:14px}
+.ok{background:#e6ffe6;color:#008631;border:1px solid #b7eb8f}
+.part{background:#fffbe6;color:#c87c00;border:1px solid #ffe58f}
+.no{background:#fff1f0;color:#d82626;border:1px solid #ffccc7}
+.tip{text-align:center;color:#64748b;font-size:14px;margin-top:14px;line-height:1.6}
+.history-section{margin-top:28px}
+.history-title{font-size:17px;color:#1e293b;margin-bottom:14px;text-align:center;font-weight:500}
+.history-scroll{display:flex;gap:14px;overflow-x:auto;padding:12px 0;scrollbar-width:thin}
+.history-scroll::-webkit-scrollbar{height:6px}
+.history-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+.history-item{min-width:260px;flex:0 0 260px;border:1px solid #e2e8f0;border-radius:16px;padding:16px;font-size:14px;line-height:1.6;background:#fcfdff}
+.history-item .name{font-weight:600;color:#007acc;margin-bottom:8px;font-size:16px}
+.history-item p{margin:6px 0;color:#334155}
+.empty-tip{color:#94a3b8;text-align:center;padding:24px;font-size:15px}
+.hard-box{margin-top:20px}
+.hard-title{font-size:17px;font-weight:600;text-align:center;margin-bottom:12px;color:#b45309}
+.guess-table{width:100%;border-collapse:separate;border-spacing:0;margin-bottom:14px;max-height:340px;display:block;overflow:auto;border-radius:16px;border:1px solid #e2e8f0}
+.guess-table::-webkit-scrollbar{width:6px;height:6px}
+.guess-table::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+.guess-table thead, .guess-table tbody{display:table;width:100%;table-layout:fixed}
+.guess-table th{background:#fffbe6;color:#92400e;padding:12px 8px;font-size:15px;font-weight:600;position:sticky;top:0;border-bottom:1px solid #fed7aa}
+.guess-table td{padding:12px 8px;font-size:14.5px;text-align:center;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+.guess-table tbody tr:last-child td{border-bottom:none}
+.guess-table tbody tr:hover{background:#f8fafc}
+.match-green{background:#dcfce7;color:#15803d;font-weight:500;border-radius:8px;padding:4px 6px;display:inline-block}
+.part-green{background:#ecfccb;color:#4d7c0f;font-weight:500;border-radius:8px;padding:4px 6px;display:inline-block}
+.no-match-red{background:#fee2e2;color:#b91c1c;font-weight:500;border-radius:8px;padding:4px 6px;display:inline-block}
+.count-up{background:#fff3cd;color:#c2410c;font-weight:500;border-radius:8px;padding:4px 6px;display:inline-block}
+.count-down{background:#fff3cd;color:#c2410c;font-weight:500;border-radius:8px;padding:4px 6px;display:inline-block}
+/* 题库弹窗样式 */
+.libMask{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0.4);z-index:999;display:none;overflow-y:auto;padding:30px 10px}
+.libWrap{max-width:1200px;margin:0 auto;background:#fff;border-radius:20px;padding:30px;}
+.libTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.libTop h2{color:#0f172a}
+.closeLib{border:none;background:#f0f0f0;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px}
+.libGroup{margin-bottom:24px}
+.libGroup h3{background:#e6f7ff;color:#007acc;padding:10px 16px;border-radius:12px;margin-bottom:12px}
+.libList{display:flex;flex-wrap:wrap;gap:10px}
+.libItem{padding:6px 12px;background:#f4f7fb;border-radius:8px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>方一把</h1>
+  <div class="sub">中医药方剂趣味猜谜小游戏</div>
+  <div class="mode-box">
+    <button class="mode-btn" id="modeNormal" onclick="switchMode('normal')">简单模式</button>
+    <button class="mode-btn active" id="modeHard" onclick="switchMode('hard')">困难模式</button>
+    <button class="reset-btn" onclick="resetCurrent()">重置本局</button>
+    <button class="showAnsBtn" id="showAnsBtn" onclick="showAnswer()">查看答案</button>
+    <button class="nextBtn" id="nextBtn" onclick="newGame()">下一题</button>
+    <button class="libBtn" onclick="openLib()">题库现有方剂</button>
+  </div>
+  <div class="result" id="result"></div>
+  <!-- 简单模式线索标签 -->
+  <div class="clues" id="cluesBox"></div>
+  <!-- 猜测表格 -->
+  <div class="hard-box" id="hardBox" style="display:none;">
+    <div class="hard-title">本局全部猜测记录</div>
+    <table class="guess-table">
+      <thead>
+        <tr>
+          <th width="20%">猜测方剂</th>
+          <th width="18%">药味数量对比</th>
+          <th width="22%">君药重合</th>
+          <th width="20%">次要药材重合</th>
+          <th width="20%">方剂分类匹配</th>
+        </tr>
+      </thead>
+      <tbody id="guessTbody"></tbody>
+    </table>
+  </div>
+  <!-- 输入区域 -->
+  <div class="input-wrapper">
+    <input class="input" id="inputPrescription" placeholder="输入方剂名称，可选择下方联想推荐" autocomplete="off">
+    <div class="suggest" id="suggestPrescription"></div>
+  </div>
+  <button class="btn" id="submitBtn" onclick="checkPrescription()">提交方剂答案</button>
+  <div class="tip">简单模式：答错逐步解锁线索，最多错6次自动公布答案；困难模式：无线索，猜错8次后方可点击查看答案，答对手动切换下一题</div>
+</div>
+<div class="card history-section">
+  <div class="history-title">📋 已答对题目记录（横向滑动查看）</div>
+  <div class="history-scroll" id="historyBox">
+    <div class="empty-tip">成功答对方剂后，会在此展示详情</div>
+  </div>
+</div>
+<!-- 题库弹窗 -->
+<div class="libMask" id="libMask">
+  <div class="libWrap">
+    <div class="libTop">
+      <h2>全库方剂分类列表</h2>
+      <button class="closeLib" onclick="closeLib()">×</button>
+    </div>
+    <div id="libContent"></div>
+  </div>
+</div>
+<script>
+/*
+Copyright (c) 2026 myxckxc
+License: MIT + Commons Clause v1.0
+仅供个人学习、免费学术交流，禁止一切商业盈利用途，商用需单独联系作者授权
+完整协议见仓库 LICENSE 文件
+*/
+// 完整分类映射
+const lbMap = {
+    "方剂学解表剂":"解表剂",
+    "方剂学泻下剂":"泻下剂",
+    "方剂学和解剂":"和解剂",
+    "方剂学清热剂":"清热剂",
+    "方剂学治燥剂":"治燥剂",
+    "方剂学温里剂":"温里剂",
+    "方剂学补益剂":"补益剂",
+    "方剂学固涩剂":"固涩剂",
+    "方剂学安神剂":"安神剂",
+    "方剂学开窍剂":"开窍剂",
+    "方剂学理气剂":"理气剂",
+    "方剂学理血活血":"活血剂",
+    "方剂学理血止血":"止血剂",
+    "方剂学祛湿利水":"祛湿利水剂",
+    "方剂学祛风湿":"祛风湿剂",
+    "方剂学化痰止咳平喘":"化痰止咳平喘剂",
+    "方剂学消食":"消导剂",
+    "方剂学驱虫":"驱虫剂",
+    "方剂学治风疏散":"疏散外风剂",
+    "方剂学治风熄":"平息内风剂"
+};
+// 完整版扩充方剂题库（第二文件完整题库）
+const lib = {
+  jiebiao: [
+    {name:"麻黄汤",gx:"发汗解表，宣肺平喘",zz:"外感风寒表实证",jun:"麻黄",all:"麻黄、桂枝、杏仁、炙甘草",lb:"方剂学解表剂"},
+    {name:"桂枝汤",gx:"解肌发表，调和营卫",zz:"外感风寒表虚证",jun:"桂枝",all:"桂枝、芍药、生姜、炙甘草",lb:"方剂学解表剂"},
+    {name:"九味羌活汤",gx:"发汗祛湿，兼清里热",zz:"外感风寒湿邪，内有蕴热",jun:"羌活",all:"羌活、防风、苍术、细辛、川芎、白芷、生地、黄芩、甘草",lb:"方剂学解表剂"},
+    {name:"香苏散",gx:"疏散风寒，理气和中",zz:"外感风寒，气郁不舒",jun:"香附、苏叶",all:"香附、苏叶、陈皮、甘草",lb:"方剂学解表剂"},
+    {name:"小青龙汤",gx:"解表散寒，温肺化饮",zz:"外寒里饮证",jun:"麻黄、桂枝",all:"麻黄、桂枝、芍药、细辛、干姜、半夏、五味子、甘草",lb:"方剂学解表剂"},
+    {name:"大青龙汤",gx:"发汗解表，兼清郁热",zz:"外感风寒，兼有郁热",jun:"麻黄、石膏",all:"麻黄、桂枝、甘草、杏仁、生姜、大枣、石膏",lb:"方剂学解表剂"},
+    {name:"银翘散",gx:"辛凉透表，清热解毒",zz:"温病初起",jun:"银花、连翘",all:"银花、连翘、薄荷、牛蒡子、桔梗、淡竹叶、荆芥、淡豆豉、甘草、芦根",lb:"方剂学解表剂"},
+    {name:"桑菊饮",gx:"疏风清热，宣肺止咳",zz:"风温初起，肺失清肃",jun:"桑叶、菊花",all:"桑叶、菊花、薄荷、杏仁、桔梗、连翘、芦根、甘草",lb:"方剂学解表剂"},
+    {name:"麻杏甘石汤",gx:"辛凉疏表，清肺平喘",zz:"外感风邪，邪热壅肺",jun:"麻黄、石膏",all:"麻黄、杏仁、石膏、甘草",lb:"方剂学解表剂"},
+    {name:"升麻葛根汤",gx:"解肌透疹",zz:"麻疹初起",jun:"升麻、葛根",all:"升麻、葛根、芍药、甘草",lb:"方剂学解表剂"},
+    {name:"柴葛解肌汤",gx:"解肌清热",zz:"感冒风寒，郁而化热",jun:"柴胡、葛根",all:"柴胡、葛根、黄芩、羌活、白芷、芍药、桔梗、甘草",lb:"方剂学解表剂"},
+    {name:"败毒散",gx:"散寒祛湿，益气解表",zz:"气虚外感风寒湿",jun:"羌活、独活",all:"羌活、独活、川芎、柴胡、枳壳、桔梗、前胡、茯苓、人参、甘草",lb:"方剂学解表剂"},
+    {name:"参苏饮",gx:"益气解表，理气化痰",zz:"气虚外感风寒，内有痰湿",jun:"人参、苏叶",all:"人参、苏叶、葛根、前胡、半夏、茯苓、陈皮、桔梗、枳壳、木香、甘草",lb:"方剂学解表剂"},
+    {name:"再造散",gx:"助阳益气，解表散寒",zz:"阳气虚弱，外感风寒",jun:"黄芪、人参",all:"黄芪、人参、桂枝、附子、羌活、防风、川芎、芍药、生姜、甘草",lb:"方剂学解表剂"},
+    {name:"加减葳蕤汤",gx:"滋阴解表",zz:"阴虚外感风热",jun:"玉竹、薄荷",all:"玉竹、薄荷、葱白、桔梗、白薇、豆豉、甘草、大枣",lb:"方剂学解表剂"},
+    {name:"葱白七味饮",gx:"养血解表",zz:"血虚外感风寒",jun:"葱白、干地黄",all:"葱白、干地黄、麦冬、葛根、豆豉、生姜、劳水",lb:"方剂学解表剂"}
+  ],
+  xiaxia: [
+    {name:"大承气汤",gx:"峻下热结",zz:"阳明腑实证",jun:"大黄",all:"大黄、厚朴、枳实、芒硝",lb:"方剂学泻下剂"},
+    {name:"小承气汤",gx:"轻下热结",zz:"阳明腑实轻证",jun:"大黄",all:"大黄、厚朴、枳实",lb:"方剂学泻下剂"},
+    {name:"调胃承气汤",gx:"缓下热结",zz:"阳明病胃肠燥热",jun:"大黄",all:"大黄、芒硝、甘草",lb:"方剂学泻下剂"},
+    {name:"大黄牡丹汤",gx:"泻热破瘀，散结消肿",zz:"肠痈初起，湿热瘀滞",jun:"大黄、丹皮",all:"大黄、牡丹皮、桃仁、冬瓜仁、芒硝",lb:"方剂学泻下剂"},
+    {name:"大黄附子汤",gx:"温里散寒，通便止痛",zz:"寒积里实证",jun:"附子、大黄",all:"附子、大黄、细辛",lb:"方剂学泻下剂"},
+    {name:"温脾汤",gx:"攻下冷积，温补脾阳",zz:"阳虚寒积证",jun:"附子、大黄",all:"附子、大黄、干姜、人参、甘草",lb:"方剂学泻下剂"},
+    {name:"麻子仁丸",gx:"润肠泄热，行气通便",zz:"脾约便秘",jun:"麻子仁",all:"麻子仁、杏仁、芍药、大黄、枳实、厚朴",lb:"方剂学泻下剂"},
+    {name:"济川煎",gx:"温肾益精，润肠通便",zz:"肾虚精亏便秘",jun:"肉苁蓉",all:"肉苁蓉、当归、牛膝、泽泻、升麻、枳壳",lb:"方剂学泻下剂"},
+    {name:"十枣汤",gx:"攻逐水饮",zz:"悬饮、水肿",jun:"甘遂、大戟",all:"甘遂、大戟、芫花、大枣",lb:"方剂学泻下剂"},
+    {name:"舟车丸",gx:"行气逐水",zz:"水热内壅，气机阻滞",jun:"甘遂、牵牛",all:"甘遂、芫花、大戟、大黄、牵牛、青皮、陈皮、木香、轻粉",lb:"方剂学泻下剂"},
+    {name:"黄龙汤",gx:"攻下热结，益气养血",zz:"阳明腑实，气血不足",jun:"大黄、芒硝",all:"大黄、芒硝、枳实、厚朴、当归、人参、甘草",lb:"方剂学泻下剂"},
+    {name:"增液承气汤",gx:"滋阴增液，泄热通便",zz:"阳明温病，热结阴亏",jun:"玄参、大黄",all:"玄参、麦冬、生地、大黄、芒硝",lb:"方剂学泻下剂"}
+  ],
+  hejie: [
+    {name:"小柴胡汤",gx:"和解少阳",zz:"少阳证",jun:"柴胡",all:"柴胡、黄芩、人参、半夏、生姜、大枣、甘草",lb:"方剂学和解剂"},
+    {name:"蒿芩清胆汤",gx:"清胆利湿，和胃化痰",zz:"少阳湿热证",jun:"青蒿、黄芩",all:"青蒿、黄芩、竹茹、半夏、赤茯苓、枳壳、陈皮、碧玉散",lb:"方剂学和解剂"},
+    {name:"达原饮",gx:"开达膜原，辟秽化浊",zz:"瘟疫邪伏膜原",jun:"槟榔、厚朴",all:"槟榔、厚朴、草果、知母、芍药、黄芩、甘草",lb:"方剂学和解剂"},
+    {name:"四逆散",gx:"透邪解郁，疏肝理脾",zz:"阳郁厥逆/肝脾气郁",jun:"柴胡",all:"柴胡、芍药、枳实、甘草",lb:"方剂学和解剂"},
+    {name:"逍遥散",gx:"疏肝解郁，健脾养血",zz:"肝郁血虚脾弱",jun:"柴胡",all:"柴胡、当归、白芍、白术、茯苓、生姜、薄荷、甘草",lb:"方剂学和解剂"},
+    {name:"丹栀逍遥散",gx:"疏肝健脾，和血调经",zz:"肝郁血虚，内有郁热",jun:"柴胡、丹皮",all:"柴胡、当归、白芍、白术、茯苓、甘草、丹皮、栀子",lb:"方剂学和解剂"},
+    {name:"痛泻要方",gx:"补脾柔肝，祛湿止泻",zz:"脾虚肝旺痛泻",jun:"白术、白芍",all:"白术、白芍、陈皮、防风",lb:"方剂学和解剂"},
+    {name:"半夏泻心汤",gx:"寒热平调，消痞散结",zz:"寒热错杂痞证",jun:"半夏、黄芩、黄连",all:"半夏、黄芩、黄连、干姜、人参、大枣、甘草",lb:"方剂学和解剂"},
+    {name:"生姜泻心汤",gx:"和胃消痞，宣散水气",zz:"水热互结痞证",jun:"半夏、生姜",all:"半夏、黄芩、黄连、干姜、人参、大枣、甘草、生姜",lb:"方剂学和解剂"},
+    {name:"甘草泻心汤",gx:"和胃补中，降逆消痞",zz:"胃气虚弱痞证",jun:"炙甘草、半夏",all:"炙甘草、黄芩、黄连、干姜、人参、大枣",lb:"方剂学和解剂"}
+  ],
+  qingre: [
+    {name:"白虎汤",gx:"清热生津",zz:"气分热盛",jun:"石膏",all:"石膏、知母、粳米、甘草",lb:"方剂学清热剂"},
+    {name:"竹叶石膏汤",gx:"清热生津，益气和胃",zz:"余热未清，气阴两伤",jun:"石膏、竹叶",all:"石膏、竹叶、半夏、麦冬、人参、粳米、甘草",lb:"方剂学清热剂"},
+    {name:"清营汤",gx:"清营解毒，透热养阴",zz:"热入营分",jun:"水牛角",all:"水牛角、生地、玄参、麦冬、银花、连翘、黄连、丹参、竹叶心",lb:"方剂学清热剂"},
+    {name:"犀角地黄汤",gx:"清热解毒，凉血散瘀",zz:"热入血分",jun:"水牛角",all:"水牛角、生地、芍药、丹皮",lb:"方剂学清热剂"},
+    {name:"黄连解毒汤",gx:"泻火解毒",zz:"三焦火毒",jun:"黄连",all:"黄连、黄芩、黄柏、栀子",lb:"方剂学清热剂"},
+    {name:"普济消毒饮",gx:"清热解毒，疏风散邪",zz:"大头瘟",jun:"黄芩、黄连",all:"黄芩、黄连、陈皮、甘草、玄参、柴胡、桔梗、连翘、板蓝根",lb:"方剂学清热剂"},
+    {name:"凉膈散",gx:"泻火通便，清上泄下",zz:"上中二焦火热证",jun:"连翘、大黄",all:"连翘、黄芩、栀子、薄荷、大黄、芒硝、甘草、竹叶",lb:"方剂学清热剂"},
+    {name:"仙方活命饮",gx:"清热解毒，消肿溃坚，活血止痛",zz:"阳证痈疡肿毒初起",jun:"金银花",all:"金银花、防风、白芷、当归、陈皮、皂刺、穿山甲、贝母、天花粉、乳香、没药、甘草、赤芍",lb:"方剂学清热剂"},
+    {name:"导赤散",gx:"清心利水养阴",zz:"心经火热",jun:"生地、木通",all:"生地、木通、竹叶、甘草梢",lb:"方剂学清热剂"},
+    {name:"龙胆泻肝汤",gx:"清泻肝胆实火，清利肝经湿热",zz:"肝火/湿热",jun:"龙胆草",all:"龙胆草、黄芩、栀子、泽泻、木通、车前子、当归、生地、柴胡、甘草",lb:"方剂学清热剂"},
+    {name:"左金丸",gx:"清肝泻火，降逆止呕",zz:"肝火犯胃",jun:"黄连、吴茱萸",all:"黄连、吴茱萸",lb:"方剂学清热剂"},
+    {name:"泻白散",gx:"清泻肺热，止咳平喘",zz:"肺热喘咳",jun:"桑白皮",all:"桑白皮、地骨皮、粳米、甘草",lb:"方剂学清热剂"},
+    {name:"清胃散",gx:"清胃凉血",zz:"胃火牙痛",jun:"黄连",all:"黄连、生地、当归、丹皮、升麻",lb:"方剂学清热剂"},
+    {name:"玉女煎",gx:"清胃热，滋肾阴",zz:"胃热阴虚",jun:"石膏、熟地",all:"石膏、熟地、麦冬、知母、牛膝",lb:"方剂学清热剂"},
+    {name:"芍药汤",gx:"清热燥湿，调气和血",zz:"湿热痢疾",jun:"芍药",all:"芍药、当归、黄连、黄芩、大黄、木香、槟榔、肉桂、甘草",lb:"方剂学清热剂"},
+    {name:"白头翁汤",gx:"清热解毒，凉血止痢",zz:"热毒痢疾",jun:"白头翁",all:"白头翁、黄连、黄柏、秦皮",lb:"方剂学清热剂"},
+    {name:"青蒿鳖甲汤",gx:"养阴透热",zz:"邪伏阴分",jun:"青蒿、鳖甲",all:"青蒿、鳖甲、生地、知母、丹皮",lb:"方剂学清热剂"},
+    {name:"清骨散",gx:"清虚热，退骨蒸",zz:"肝肾阴虚，虚火内扰",jun:"银柴胡、胡黄连",all:"银柴胡、胡黄连、秦艽、鳖甲、地骨皮、青蒿、知母、甘草",lb:"方剂学清热剂"},
+    {name:"当归六黄汤",gx:"滋阴泻火，固表止汗",zz:"阴虚火旺盗汗",jun:"当归、生地",all:"当归、生地、熟地、黄芩、黄连、黄柏、黄芪",lb:"方剂学清热剂"}
+  ],
+  zao: [
+    {name:"杏苏散",gx:"轻宣凉燥，理肺化痰",zz:"外感凉燥",jun:"苏叶、杏仁",all:"苏叶、杏仁、前胡、桔梗、枳壳、陈皮、半夏、茯苓、甘草、生姜、大枣",lb:"方剂学治燥剂"},
+    {name:"桑杏汤",gx:"清宣温燥，润肺止咳",zz:"外感温燥轻证",jun:"桑叶、杏仁",all:"桑叶、杏仁、沙参、浙贝、豆豉、栀子、梨皮",lb:"方剂学治燥剂"},
+    {name:"清燥救肺汤",gx:"清燥润肺，养阴益气",zz:"温燥伤肺重证",jun:"桑叶、石膏",all:"桑叶、石膏、甘草、人参、胡麻仁、阿胶、麦冬、杏仁、枇杷叶",lb:"方剂学治燥剂"},
+    {name:"麦门冬汤",gx:"滋养肺胃，降逆下气",zz:"虚热肺痿、胃阴不足",jun:"麦冬",all:"麦冬、半夏、人参、甘草、粳米、大枣",lb:"方剂学治燥剂"},
+    {name:"养阴清肺汤",gx:"养阴清肺，解毒利咽",zz:"白喉之阴虚燥热",jun:"生地、麦冬",all:"生地、麦冬、玄参、贝母、丹皮、白芍、薄荷、甘草",lb:"方剂学治燥剂"},
+    {name:"百合固金汤",gx:"滋养肺肾，止咳化痰",zz:"肺肾阴亏，虚火上炎",jun:"生地、熟地",all:"生地、熟地、麦冬、百合、白芍、当归、贝母、甘草、玄参、桔梗",lb:"方剂学治燥剂"},
+    {name:"增液汤",gx:"增液润燥",zz:"阳明温病津亏便秘",jun:"玄参",all:"玄参、麦冬、生地",lb:"方剂学治燥剂"}
+  ],
+  wenli: [
+    {name:"理中丸",gx:"温中祛寒，补气健脾",zz:"脾胃虚寒",jun:"干姜",all:"干姜、人参、白术、甘草",lb:"方剂学温里剂"},
+    {name:"小建中汤",gx:"温中补虚，和里缓急",zz:"中焦虚寒，肝脾不和",jun:"饴糖",all:"饴糖、桂枝、芍药、生姜、大枣、甘草",lb:"方剂学温里剂"},
+    {name:"大建中汤",gx:"温中补虚，降逆止痛",zz:"中阳虚衰，阴寒内盛",jun:"蜀椒、干姜",all:"蜀椒、干姜、人参、饴糖",lb:"方剂学温里剂"},
+    {name:"吴茱萸汤",gx:"温中补虚，降逆止呕",zz:"胃寒/肝寒/肾寒上逆",jun:"吴茱萸",all:"吴茱萸、人参、生姜、大枣",lb:"方剂学温里剂"},
+    {name:"四逆汤",gx:"回阳救逆",zz:"心肾阳衰寒厥",jun:"附子",all:"附子、干姜、甘草",lb:"方剂学温里剂"},
+    {name:"回阳救急汤",gx:"回阳救急，益气生脉",zz:"阳衰阴寒，脉微欲绝",jun:"附子、干姜",all:"附子、干姜、肉桂、人参、白术、茯苓、陈皮、半夏、麝香、甘草",lb:"方剂学温里剂"},
+    {name:"当归四逆汤",gx:"温经散寒，养血通脉",zz:"血虚寒厥",jun:"当归、桂枝",all:"当归、桂枝、芍药、细辛、通草、大枣、甘草",lb:"方剂学温里剂"},
+    {name:"黄芪桂枝五物汤",gx:"益气温经，和营通痹",zz:"血痹",jun:"黄芪、桂枝",all:"黄芪、桂枝、芍药、生姜、大枣",lb:"方剂学温里剂"},
+    {name:"阳和汤",gx:"温阳补血，散寒通滞",zz:"阴疽",jun:"熟地、鹿角胶",all:"熟地、鹿角胶、肉桂、麻黄、白芥子、姜炭、甘草",lb:"方剂学温里剂"}
+  ],
+  buyi: [
+    {name:"四君子汤",gx:"益气健脾",zz:"脾胃气虚",jun:"人参",all:"人参、白术、茯苓、甘草",lb:"方剂学补益剂"},
+    {name:"参苓白术散",gx:"益气健脾，渗湿止泻",zz:"脾虚湿盛",jun:"人参、白术",all:"人参、白术、茯苓、山药、莲子、白扁豆、薏苡仁、砂仁、桔梗、甘草",lb:"方剂学补益剂"},
+    {name:"补中益气汤",gx:"补中益气，升阳举陷",zz:"气虚/气陷",jun:"黄芪",all:"黄芪、人参、白术、当归、陈皮、升麻、柴胡、甘草",lb:"方剂学补益剂"},
+    {name:"生脉散",gx:"益气生津，敛阴止汗",zz:"气阴两虚",jun:"人参、麦冬",all:"人参、麦冬、五味子",lb:"方剂学补益剂"},
+    {name:"玉屏风散",gx:"益气固表止汗",zz:"表虚自汗",jun:"黄芪",all:"黄芪、白术、防风",lb:"方剂学补益剂"},
+    {name:"四物汤",gx:"补血和血",zz:"营血虚滞",jun:"熟地、当归",all:"熟地、当归、白芍、川芎",lb:"方剂学补益剂"},
+    {name:"当归补血汤",gx:"补气生血",zz:"血虚发热",jun:"黄芪、当归",all:"黄芪、当归",lb:"方剂学补益剂"},
+    {name:"归脾汤",gx:"益气补血，健脾养心",zz:"心脾两虚/脾不统血",jun:"黄芪、人参",all:"黄芪、人参、白术、茯苓、当归、龙眼肉、酸枣仁、远志、木香、甘草",lb:"方剂学补益剂"},
+    {name:"八珍汤",gx:"益气补血",zz:"气血两虚",jun:"人参、熟地",all:"人参、白术、茯苓、甘草、当归、白芍、川芎、熟地",lb:"方剂学补益剂"},
+    {name:"十全大补汤",gx:"温补气血",zz:"气血俱虚，畏寒",jun:"黄芪、熟地",all:"八珍汤加黄芪、肉桂",lb:"方剂学补益剂"},
+    {name:"炙甘草汤",gx:"益气滋阴，通阳复脉",zz:"阴血不足，阳气虚弱",jun:"炙甘草",all:"炙甘草、生姜、桂枝、人参、生地、阿胶、麦冬、麻仁、大枣",lb:"方剂学补益剂"},
+    {name:"六味地黄丸",gx:"滋阴补肾",zz:"肾阴亏损",jun:"熟地",all:"熟地、山萸肉、山药、泽泻、丹皮、茯苓",lb:"方剂学补益剂"},
+    {name:"左归丸",gx:"滋阴补肾，填精益髓",zz:"真阴不足",jun:"熟地",all:"熟地、山药、枸杞、山萸肉、川牛膝、菟丝子、鹿角胶、龟板胶",lb:"方剂学补益剂"},
+    {name:"大补阴丸",gx:"滋阴降火",zz:"阴虚火旺",jun:"熟地、龟板",all:"熟地、龟板、黄柏、知母、猪脊髓",lb:"方剂学补益剂"},
+    {name:"一贯煎",gx:"滋阴疏肝",zz:"肝肾阴虚，肝气郁滞",jun:"生地",all:"生地、当归、枸杞、北沙参、麦冬、川楝子",lb:"方剂学补益剂"},
+    {name:"肾气丸",gx:"补肾助阳",zz:"肾阳不足",jun:"附子、桂枝",all:"附子、桂枝、熟地、山萸肉、山药、泽泻、丹皮、茯苓",lb:"方剂学补益剂"},
+    {name:"右归丸",gx:"温补肾阳，填精益髓",zz:"肾阳不足，命门火衰",jun:"附子、肉桂",all:"附子、肉桂、熟地、山药、山萸肉、枸杞、菟丝子、鹿角胶、当归、杜仲",lb:"方剂学补益剂"},
+    {name:"龟鹿二仙胶",gx:"填阴补精，益气壮阳",zz:"真元虚损，精血不足",jun:"龟板、鹿角",all:"龟板、鹿角、人参、枸杞",lb:"方剂学补益剂"},
+    {name:"地黄饮子",gx:"滋肾阴，补肾阳，开窍化痰",zz:"喑痱证",jun:"熟地、附子",all:"熟地、山萸、肉苁蓉、巴戟、附子、肉桂、麦冬、石斛、远志、菖蒲、茯苓、五味子",lb:"方剂学补益剂"}
+  ],
+  guse: [
+    {name:"牡蛎散",gx:"敛阴止汗，益气固表",zz:"自汗盗汗",jun:"牡蛎",all:"牡蛎、黄芪、麻黄根、小麦",lb:"方剂学固涩剂"},
+    {name:"真人养脏汤",gx:"涩肠固脱，温补脾肾",zz:"久泻久痢",jun:"罂粟壳",all:"罂粟壳、人参、当归、白术、肉豆蔻、肉桂、甘草、白芍、木香、诃子",lb:"方剂学固涩剂"},
+    {name:"四神丸",gx:"温肾暖脾，涩肠止泻",zz:"肾泄",jun:"补骨脂",all:"补骨脂、肉豆蔻、五味子、吴茱萸",lb:"方剂学固涩剂"},
+    {name:"桑螵蛸散",gx:"调补心肾，涩精止遗",zz:"心肾两虚",jun:"桑螵",all:"桑螵蛸、远志、菖蒲、龙骨、人参、茯神、当归、龟板",lb:"方剂学固涩剂"},
+    {name:"金锁固精丸",gx:"涩精补肾",zz:"肾虚遗精",jun:"沙苑子",all:"沙苑子、芡实、莲须、龙骨、牡蛎",lb:"方剂学固涩剂"},
+    {name:"缩泉丸",gx:"温肾祛寒，缩尿止遗",zz:"膀胱虚寒",jun:"益智仁",all:"益智仁、乌药、山药",lb:"方剂学固涩剂"},
+    {name:"固冲汤",gx:"益气健脾，固冲摄血",zz:"脾气虚弱，冲脉不固",jun:"白术、黄芪",all:"白术、黄芪、龙骨、牡蛎、山萸肉、白芍、海螵蛸",lb:"方剂学固涩剂"},
+    {name:"易黄汤",gx:"固肾止带，清热祛湿",zz:"肾虚湿热带下",jun:"山药、芡实",all:"山药、芡实、黄柏、车前子、白果",lb:"方剂学固涩剂"}
+  ],
+  anshen: [
+    {name:"朱砂安神丸",gx:"镇心安神，清热养血",zz:"心火亢盛，阴血不足",jun:"朱砂、黄连",all:"朱砂、黄连、生地、当归、甘草",lb:"方剂学安神剂"},
+    {name:"磁朱丸",gx:"重镇安神，交通心肾",zz:"心肾不交",jun:"磁石、朱砂",all:"磁石、朱砂、神曲",lb:"方剂学安神剂"},
+    {name:"天王补心丹",gx:"滋阴清热，养血安神",zz:"阴虚血少",jun:"生地",all:"生地、玄参、麦冬、天冬、当归、人参、丹参、茯苓、远志、桔梗、酸枣仁、柏子仁、五味子",lb:"方剂学安神剂"},
+    {name:"酸枣仁汤",gx:"养血安神，清热除烦",zz:"虚烦不眠",jun:"酸枣仁",all:"酸枣仁、茯苓、知母、川芎、甘草",lb:"方剂学安神剂"},
+    {name:"甘麦大枣汤",gx:"养心安神，和中缓急",zz:"脏躁",jun:"小麦",all:"小麦、甘草、大枣",lb:"方剂学安神剂"}
+  ],
+  kaiqiao: [
+    {name:"安宫牛黄丸",gx:"清热解毒，镇惊开窍",zz:"邪热内陷心包",jun:"牛黄、麝香",all:"牛黄、麝香、水牛角、黄连、黄芩、栀子、郁金、冰片等",lb:"方剂学开窍剂"},
+    {name:"紫雪",gx:"清热开窍，息风止痉",zz:"热闭心包",jun:"犀角、羚羊角",all:"犀角、羚羊角、麝香、石膏、寒水石、滑石等",lb:"方剂学开窍剂"},
+    {name:"至宝丹",gx:"清热开窍，化浊解毒",zz:"痰热内闭心包证",jun:"麝香、牛黄",all:"麝香、牛黄、犀角、玳瑁、琥珀、朱砂等",lb:"方剂学开窍剂"},
+    {name:"苏合香丸",gx:"芳香开窍，行气止痛",zz:"寒闭证",jun:"苏合香、麝香",all:"苏合香、麝香、安息香、丁香、沉香、檀香、木香、乳香等",lb:"方剂学开窍剂"},
+    {name:"紫金锭",gx:"辟秽解毒，化痰开窍，消肿止痛",zz:"秽浊痰阻",jun:"山慈菇、麝香",all:"山慈菇、红大戟、千金子、五倍子、麝香、雄黄、朱砂",lb:"方剂学开窍剂"}
+  ],
+  liqi: [
+    {name:"越鞠丸",gx:"行气解郁",zz:"六郁证",jun:"香附",all:"香附、川芎、苍术、栀子、神曲",lb:"方剂学理气剂"},
+    {name:"柴胡疏肝散",gx:"疏肝解郁，行气止痛",zz:"肝气郁滞",jun:"柴胡",all:"柴胡、陈皮、川芎、香附、枳壳、芍药、甘草",lb:"方剂学理气剂"},
+    {name:"四磨汤",gx:"行气降逆，宽胸散结",zz:"肝气郁结",jun:"沉香、槟榔",all:"人参、沉香、天台乌药、槟榔",lb:"方剂学理气剂"},
+    {name:"枳实薤白桂枝汤",gx:"通阳散结，祛痰下气",zz:"胸痹",jun:"瓜蒌、薤",all:"枳实、薤白、桂枝、瓜蒌、厚朴",lb:"方剂学理气剂"},
+    {name:"半夏厚朴汤",gx:"行气散结，降逆化痰",zz:"梅核气",jun:"半夏、厚朴",all:"半夏、厚朴、茯苓、生姜、苏叶",lb:"方剂学理气剂"},
+    {name:"厚朴温中汤",gx:"行气除满，温中燥湿",zz:"脾胃寒湿气滞",jun:"厚朴",all:"厚朴、陈皮、甘草、茯苓、草豆蔻、木香、干姜",lb:"方剂学理气剂"},
+    {name:"天台乌药散",gx:"行气疏肝，散寒止痛",zz:"小肠疝气",jun:"乌药",all:"乌药、木香、小茴香、青皮、高良姜、槟榔、川楝子、巴豆",lb:"方剂学理气剂"},
+    {name:"苏子降气汤",gx:"降气平喘，祛痰止咳",zz:"上实下虚喘咳",jun:"苏子",all:"苏子、半夏、厚朴、前胡、肉桂、当归、生姜、甘草",lb:"方剂学理气剂"},
+    {name:"定喘汤",gx:"宣肺降气，清热化痰",zz:"痰热内蕴，风寒外束",jun:"麻黄、白果",all:"麻黄、白果、苏子、杏仁、黄芩、桑白皮、半夏、款冬花、甘草",lb:"方剂学理气剂"},
+    {name:"旋覆代赭汤",gx:"降逆化痰，益气和胃",zz:"胃虚痰阻",jun:"旋覆花、代赭石",all:"旋覆花、代赭石、半夏、人参、生姜、大枣、甘草",lb:"方剂学理气剂"},
+    {name:"橘皮竹茹汤",gx:"降逆止呃，益气清热",zz:"胃虚有热呃逆",jun:"橘皮、竹茹",all:"橘皮、竹茹、人参、甘草、生姜、大枣",lb:"方剂学理气剂"}
+  ],
+  huoxue: [
+    {name:"桃核承气汤",gx:"逐瘀泻热",zz:"下焦蓄血",jun:"桃仁、大黄",all:"桃仁、大黄、桂枝、芒硝、甘草",lb:"方剂学理血活血"},
+    {name:"血府逐瘀汤",gx:"活血化瘀，行气止痛",zz:"胸中血瘀",jun:"桃仁、红花",all:"桃仁、红花、当归、生地、川芎、赤芍、牛膝、桔梗、柴胡、枳壳、甘草",lb:"方剂学理血活血"},
+    {name:"通窍活血汤",gx:"活血通窍",zz:"瘀阻头面",jun:"桃仁、红花",all:"桃仁、红花、赤芍、川芎、麝香、老葱、生姜、红枣、黄酒",lb:"方剂学理血活血"},
+    {name:"膈下逐瘀汤",gx:"活血祛瘀，行气止痛",zz:"瘀血阻滞膈下",jun:"桃仁、红花",all:"桃仁、红花、五灵脂、当归、川芎、丹皮、赤芍、乌药、延胡索、香附、枳壳、甘草",lb:"方剂学理血活血"},
+    {name:"少腹逐瘀汤",gx:"活血祛瘀，温经止痛",zz:"少腹寒凝血瘀",jun:"当归、川芎",all:"当归、川芎、赤芍、蒲黄、五灵脂、小茴香、干姜、延胡索、没药、官桂",lb:"方剂学理血活血"},
+    {name:"身痛逐瘀汤",gx:"活血行气，祛瘀通络",zz:"瘀血痹阻经络",jun:"桃仁、红花",all:"桃仁、红花、秦艽、羌活、当归、川芎、没药、五灵脂、香附、牛膝、地龙、甘草",lb:"方剂学理血活血"},
+    {name:"补阳还五汤",gx:"补气活血通络",zz:"中风气虚血瘀",jun:"黄芪",all:"黄芪、当归、赤芍、地龙、川芎、红花、桃仁",lb:"方剂学理血活血"},
+    {name:"复元活血汤",gx:"活血祛瘀，疏肝通络",zz:"跌打损伤",jun:"大黄、桃仁",all:"大黄、桃仁、红花、当归、穿山甲、柴胡、栝楼根、甘草",lb:"方剂学理血活血"},
+    {name:"温经汤",gx:"温经散寒，养血祛瘀",zz:"冲任虚寒，瘀血阻滞",jun:"吴茱萸、桂枝",all:"吴茱萸、桂枝、当归、白芍、川芎、麦冬、阿胶、人参、丹皮、半夏、生姜、甘草",lb:"方剂学理血活血"},
+    {name:"生化汤",gx:"养血祛瘀",zz:"产后瘀血腹痛",jun:"当归",all:"当归、川芎、桃仁、炮姜、甘草",lb:"方剂学理血活血"},
+    {name:"失笑散",gx:"活血祛瘀，散结止痛",zz:"瘀血停滞",jun:"五灵脂、蒲黄",all:"五灵脂、蒲黄",lb:"方剂学理血活血"},
+    {name:"桂枝茯苓丸",gx:"活血化瘀，缓消癥块",zz:"瘀阻胞宫",jun:"桂枝、茯苓",all:"桂枝、茯苓、丹皮、桃仁、芍药",lb:"方剂学理血活血"}
+  ],
+  zhixue: [
+    {name:"十灰散",gx:"凉血止血",zz:"血热妄行出血",jun:"大蓟、小蓟",all:"大蓟、小蓟、荷叶、侧柏叶、白茅根、茜根、山栀、大黄、丹皮、棕榈皮",lb:"方剂学理血止血"},
+    {name:"小蓟饮",gx:"凉血止血，利水通淋",zz:"血淋、尿血",jun:"小蓟",all:"小蓟、藕节、蒲黄、滑石、木通、生地、当归、栀子",lb:"方剂学理血止血"},
+    {name:"槐花散",gx:"清肠止血，疏风行气",zz:"风热湿毒便血",jun:"槐花",all:"槐花、侧柏叶、荆芥穗、枳壳",lb:"方剂学理血止血"},
+    {name:"黄土汤",gx:"温阳健脾，养血止血",zz:"脾阳不足出血",jun:"灶心黄土",all:"灶心黄土、白术、附子、生地、阿胶、黄芩、甘草",lb:"方剂学理血止血"}
+  ],
+  sfengshu: [
+    {name:"川芎茶调散",gx:"疏风止痛",zz:"外感风邪头痛",jun:"川芎",all:"川芎、荆芥、防风、白芷、羌活、细辛、薄荷、甘草",lb:"方剂学治风疏散"},
+    {name:"大秦艽汤",gx:"疏风清热，养血活血",zz:"风邪初中经络",jun:"秦艽",all:"秦艽、羌活、独活、防风、白芷、熟地、当归、白芍、川芎、黄芩、石膏、白术、茯苓、甘草",lb:"方剂学治风疏散"},
+    {name:"羚角钩藤汤",gx:"凉肝熄风，增液舒筋",zz:"肝热生风",jun:"羚羊角、钩藤",all:"羚角、钩藤、桑叶、菊花、生地、白芍、川贝、竹茹、茯神、甘草",lb:"方剂学治风熄"},
+    {name:"镇肝熄风汤",gx:"镇肝息风",zz:"中风阴虚风动",jun:"怀牛膝",all:"怀牛膝、代赭石、龙骨、牡蛎、龟板、白芍、玄参、天冬、川楝子、麦芽、茵陈、甘草",lb:"方剂学治风熄"},
+    {name:"天麻钩藤饮",gx:"平肝熄风，清热活血",zz:"肝阳偏亢头痛眩晕",jun:"天麻、钩藤",all:"天麻、钩藤、石决明、栀子、黄芩、川牛膝、杜仲、益母草、桑寄生、夜交藤、朱茯神",lb:"方剂学治风熄"},
+    {name:"大定风珠",gx:"滋阴熄风",zz:"温病阴虚动风",jun:"鸡子黄、阿胶",all:"鸡子黄、阿胶、白芍、生地、麦冬、麻仁、龟板、鳖甲、牡蛎、炙甘草、五味子",lb:"方剂学治风熄"}
+  ],
+  qushi: [
+    {name:"平胃散",gx:"燥湿运脾",zz:"湿滞脾胃",jun:"苍术",all:"苍术、厚朴、陈皮、甘草",lb:"方剂学祛湿利水"},
+    {name:"藿香正气散",gx:"解表化湿",zz:"外感风寒内伤湿滞",jun:"藿香",all:"藿香、紫苏、白芷、白术、茯苓、陈皮、半夏、厚朴、大腹皮、桔梗、甘草",lb:"方剂学祛湿利水"},
+    {name:"茵陈蒿汤",gx:"清热利湿退黄",zz:"黄疸阳黄",jun:"茵陈",all:"茵陈、栀子、大黄",lb:"方剂学祛湿利水"},
+    {name:"八正散",gx:"清热泻火，利水通淋",zz:"湿热淋证",jun:"滑石、木通",all:"滑石、木通、车前子、瞿麦、扁蓄、大黄、栀子、甘草",lb:"方剂学祛湿利水"},
+    {name:"三仁汤",gx:"宣畅气机，清利湿热",zz:"湿温初起",jun:"杏仁、白蔻仁、薏苡仁",all:"杏仁、白蔻仁、薏苡仁、厚朴、半夏、滑石、通草、竹叶",lb:"方剂学祛湿利水"},
+    {name:"五苓散",gx:"利水渗湿，温阳化气",zz:"蓄水证",jun:"泽泻",all:"泽泻、猪苓、白术、茯苓、桂枝",lb:"方剂学祛湿利水"},
+    {name:"猪苓汤",gx:"利水渗湿，养阴清热",zz:"水热互结伤阴",jun:"猪苓",all:"猪苓、茯苓、泽泻、阿胶、滑石",lb:"方剂学祛湿利水"},
+    {name:"防己黄芪汤",gx:"益气祛风",zz:"风水风湿",jun:"黄芪、防己",all:"黄芪、防己、白术、生姜、大枣、甘草",lb:"方剂学祛湿利水"},
+    {name:"苓桂术甘汤",gx:"温阳化饮",zz:"中阳痰饮",jun:"茯苓、桂枝",all:"茯苓、桂枝、白术、甘草",lb:"方剂学祛湿利水"},
+    {name:"真武汤",gx:"温阳利水",zz:"阳虚水泛",jun:"附子",all:"附子、茯苓、白术、生姜、芍药",lb:"方剂学祛湿利水"},
+    {name:"实脾散",gx:"温阳健脾",zz:"脾肾阳虚水肿",jun:"附子、干姜",all:"附子、干姜、白术、茯苓、厚朴、木香、草果等",lb:"方剂学祛湿利水"},
+    {name:"独活寄生汤",gx:"祛风湿，止痹痛",zz:"痹证日久肝肾两虚",jun:"独活、桑寄生",all:"独活、桑寄生、杜仲、牛膝、细辛、秦艽、茯苓、肉桂等",lb:"方剂学祛风湿"},
+    {name:"羌活胜湿汤",gx:"祛风胜湿止痛",zz:"风湿在表",jun:"羌活、独活",all:"羌活、独活、藁本、防风、甘草、蔓荆子、川芎",lb:"方剂学祛风湿"}
+  ],
+  huatan: [
+    {name:"二陈汤",gx:"燥湿化痰",zz:"湿痰证",jun:"半夏、橘红",all:"半夏、橘红、茯苓、生姜、乌梅、甘草",lb:"方剂学化痰止咳平喘"},
+    {name:"温胆汤",gx:"理气化痰",zz:"胆胃痰热",jun:"半夏、竹茹",all:"半夏、竹茹、枳实、陈皮、茯苓、生姜、大枣、甘草",lb:"方剂学化痰止咳平喘"},
+    {name:"茯苓丸",gx:"燥湿行气，软坚化痰",zz:"痰伏中脘",jun:"半夏、茯苓",all:"半夏、茯苓、枳壳、风化朴硝",lb:"方剂学化痰止咳平喘"},
+    {name:"清气化痰丸",gx:"清热化痰",zz:"痰热咳嗽",jun:"胆南星、瓜蒌仁",all:"胆南星、瓜蒌仁、半夏、陈皮、枳实、茯苓、黄芩、杏仁",lb:"方剂学化痰止咳平喘"},
+    {name:"小陷胸汤",gx:"清热化痰，宽胸散结",zz:"痰热互结小结胸",jun:"瓜蒌",all:"瓜蒌、黄连、半夏",lb:"方剂学化痰止咳平喘"},
+    {name:"滚痰丸",gx:"泻火逐痰",zz:"实热老痰",jun:"礞石、大黄",all:"礞石、沉香、黄芩、大黄",lb:"方剂学化痰止咳平喘"},
+    {name:"贝母瓜蒌散",gx:"润肺清热",zz:"燥痰咳嗽",jun:"贝母、瓜蒌",all:"贝母、瓜蒌、花粉、茯苓、橘红、桔梗",lb:"方剂学化痰止咳平喘"},
+    {name:"苓甘五味姜辛汤",gx:"温肺化饮",zz:"寒饮咳嗽",jun:"干姜、细辛",all:"茯苓、甘草、五味子、干姜、细辛",lb:"方剂学化痰止咳平喘"},
+    {name:"三子养亲汤",gx:"温肺化痰，降气消食",zz:"寒痰壅肺",jun:"苏子、白芥子",all:"苏子、白芥子、莱菔子",lb:"方剂学化痰止咳平喘"},
+    {name:"半夏白术天麻汤",gx:"化痰熄风",zz:"风痰上扰",jun:"半夏、天麻",all:"半夏、天麻、白术、茯苓、橘红、生姜、大枣、甘草",lb:"方剂学化痰止咳平喘"},
+    {name:"止嗽散",gx:"宣利肺气，疏风止咳",zz:"风邪犯肺咳嗽",jun:"紫菀、百部",all:"紫菀、百部、白前、桔梗、荆芥、陈皮、甘草",lb:"方剂学化痰止咳平喘"}
+  ],
+  xiaodao: [
+    {name:"保和丸",gx:"消食和胃",zz:"食积",jun:"山楂",all:"山楂、神曲、麦芽、半夏、茯苓、陈皮、连翘、莱菔子",lb:"方剂学消食"},
+    {name:"枳实导滞丸",gx:"消导化积",zz:"湿热食积",jun:"大黄",all:"大黄、枳实、神曲、茯苓、黄芩、黄连、白术、泽泻",lb:"方剂学消食"},
+    {name:"木香槟榔丸",gx:"行气导滞",zz:"积滞湿蕴",jun:"木香、槟榔",all:"木香、槟榔、青皮、陈皮、莪术、黄连、大黄、香附",lb:"方剂学消食"},
+    {name:"健脾丸",gx:"健脾和胃",zz:"脾虚食积",jun:"人参、白术",all:"人参、白术、茯苓、陈皮、木香、砂仁、神曲、麦芽、山楂、山药、肉豆蔻、甘草",lb:"方剂学消食"},
+    {name:"枳术丸",gx:"健脾消痞",zz:"脾虚气滞",jun:"白术",all:"白术、枳实",lb:"方剂学消食"}
+  ],
+  quchong: [
+    {name:"乌梅丸",gx:"温脏安蛔",zz:"蛔厥证",jun:"乌梅",all:"乌梅、黄连、黄柏、附子、干姜、桂枝、细辛、当归、人参、蜀椒",lb:"方剂学驱虫"},
+    {name:"化虫丸",gx:"驱杀肠虫",zz:"肠道寄生虫",jun:"铅粉、槟榔",all:"铅粉、槟榔、苦楝根、鹤虱、枯矾等",lb:"方剂学驱虫"},
+    {name:"肥儿丸",gx:"消积驱虫，健脾清热",zz:"小儿虫积疳热",jun:"神曲、使君子",all:"神曲、麦芽、槟榔、使君子、肉豆蔻、黄连、木香",lb:"方剂学驱虫"}
+  ]
+};
+// 全局预处理
+let allList = [];
+Object.values(lib).forEach(g=>allList=allList.concat(g));
+const nameList = allList.map(f=>f.name);
+allList.forEach(item=>{
+    const drugArr = item.all.split(/、|等/).filter(s=>s.trim());
+    item.drugArr = drugArr;
+    item.drugNum = drugArr.length;
+    item.junArr = item.jun.split("、");
+    item.otherDrugArr = drugArr.filter(d=>!item.junArr.includes(d));
+    item.typeName = lbMap[item.lb] || item.lb.replace("方剂学","");
+});
+// 全局变量
+let gameMode = "hard";
+let current;
+let level = 0;
+let wrongCount = 0;
+let historyList = [];
+let guessRecordList = [];
+let answerUnlocked = false;
+const $ = id=>document.getElementById(id);
+const inputPrescription = $("inputPrescription");
+const suggestPrescription = $("suggestPrescription");
+const submitBtn = $("submitBtn");
+const cluesBox = $("cluesBox");
+const hardBox = $("hardBox");
+const guessTbody = $("guessTbody");
+const showAnsBtn = $("showAnsBtn");
+const nextBtn = $("nextBtn");
+// 题库弹窗相关函数
+function openLib(){
+    $("libMask").style.display = "block";
+    renderLib();
+}
+function closeLib(){
+    $("libMask").style.display = "none";
+}
+function renderLib(){
+    const wrap = $("libContent");
+    let html = "";
+    const mapName = {
+        jiebiao:"解表剂",xiaxia:"泻下剂",hejie:"和解剂",qingre:"清热剂",
+        zao:"治燥剂",wenli:"温里剂",buyi:"补益剂",guse:"固涩剂",
+        anshen:"安神剂",kaiqiao:"开窍剂",liqi:"理气剂",huoxue:"活血剂",
+        zhixue:"止血剂",qushi:"祛湿利水剂",qufengshi:"祛风湿剂",
+        huatan:"化痰止咳平喘剂",xiaodao:"消导剂",quchong:"驱虫剂",
+        sfengshu:"疏散外风剂"
+    }
+    for(let key in lib){
+        const arr = lib[key];
+        html += `<div class="libGroup">
+            <h3>${mapName[key]}</h3>
+            <div class="libList">`;
+        arr.forEach(f=>{
+            html += `<span class="libItem">${f.name}</span>`;
+        })
+        html += `</div></div>`;
+    }
+    wrap.innerHTML = html;
+}
+// 切换模式
+function switchMode(mode){
+    gameMode = mode;
+    $("modeNormal").classList.toggle("active", mode==="normal");
+    $("modeHard").classList.toggle("active", mode==="hard");
+    newGame();
+}
+// 重置本局
+function resetCurrent(){
+    level = 0;
+    wrongCount = 0;
+    guessRecordList = [];
+    answerUnlocked = false;
+    $("result").innerHTML = "";
+    inputPrescription.value = "";
+    suggestPrescription.innerHTML = "";
+    inputPrescription.classList.remove("disabled");
+    submitBtn.classList.remove("disabled");
+    showAnsBtn.classList.remove("allow");
+    nextBtn.classList.remove("allow");
+    renderClues();
+    renderGuessTable();
+}
+// 开局刷新题目
+function newGame(){
+    const allArr = Object.values(lib).flat();
+    current = allArr[Math.floor(Math.random()*allArr.length)];
+    resetCurrent();
+    if(gameMode === "normal"){
+        cluesBox.style.display = "flex";
+        hardBox.style.display = "none";
+    }else{
+        cluesBox.style.display = "none";
+        hardBox.style.display = "block";
+    }
+    renderClues();
+}
+// 输入联想下拉
+inputPrescription.addEventListener("input",()=>{
+    const val = inputPrescription.value.trim();
+    suggestPrescription.innerHTML = "";
+    if(!val) return;
+    nameList.filter(n=>n.includes(val)).slice(0,8).forEach(name=>{
+        const div = document.createElement("div");
+        div.className = "suggest-item";
+        div.textContent = name;
+        div.onclick = ()=>{
+            inputPrescription.value = name;
+            suggestPrescription.innerHTML = "";
+        };
+        suggestPrescription.appendChild(div);
+    })
+})
+// 失焦收起下拉
+inputPrescription.addEventListener("blur",()=>setTimeout(()=>suggestPrescription.innerHTML="",150));
+// 回车提交
+inputPrescription.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){
+        e.preventDefault();
+        checkPrescription();
+    }
+});
+// 简单模式线索渲染
+function renderClues(){
+    if(gameMode!=="normal") return;
+    cluesBox.innerHTML = "";
+    const clues = [
+        {txt:"分类："+current.typeName,hideTxt:"分类：？"},
+        {txt:"功效："+current.gx,hideTxt:"功效：？"},
+        {txt:"主治："+current.zz,hideTxt:"主治：？"},
+        {txt:"君药："+current.jun,hideTxt:"君药：？"},
+        {txt:"全方药物："+current.all,hideTxt:"全方药物：？"}
+    ];
+    clues.forEach((c,i)=>{
+        const tag = document.createElement("div");
+        tag.className = "tag " + (i>=level?"hide":"");
+        tag.innerText = i>=level?c.hideTxt:c.txt;
+        cluesBox.appendChild(tag);
+    })
+}
+// 猜测表格渲染
+function renderGuessTable(){
+    guessTbody.innerHTML = "";
+    guessRecordList.forEach(record=>{
+        const {guessItem} = record;
+        const tr = document.createElement("tr");
+        let diff = guessItem.drugNum - current.drugNum;
+        let numTd;
+        if(diff>0) numTd = `<span class="count-up">↑偏多（共${guessItem.drugNum}味）</span>`;
+        else if(diff<0) numTd = `<span class="count-down">↓偏少（共${guessItem.drugNum}味）</span>`;
+        else numTd = `<span class="match-green">数量一致（共${guessItem.drugNum}味）</span>`;
+        const junInter = guessItem.junArr.filter(x=>current.junArr.length&&current.junArr.includes(x));
+        let junTd;
+        if(junInter.length === guessItem.junArr.length && junInter.length === current.junArr.length){
+            junTd = `<span class="match-green">全部匹配</span>`;
+        }else if(junInter.length>0){
+            junTd = `<span class="part-green">重合${junInter.join("、")}</span>`;
+        }else{
+            junTd = `<span class="no-match-red">无重合</span>`;
+        }
+        const otherInter = guessItem.otherDrugArr.filter(x=>current.otherDrugArr.includes(x));
+        let otherTd = otherInter.length>0 ? `<span class="match-green">重合${otherInter.join("、")}` : `<span class="no-match-red">无重合</span>`;
+        
+        let typeTd;
+        if(guessItem.typeName === current.typeName){
+            typeTd = `<span class="match-green">匹配，正确分类：${current.typeName}</span>`;
+        }else{
+            typeTd = `<span class="no-match-red">不匹配</span>`;
+        }
+        tr.innerHTML = `<td>${guessItem.name}</td><td>${numTd}</td><td>${junTd}</td><td>${otherTd}</td><td>${typeTd}</td>`;
+        guessTbody.appendChild(tr);
+    })
+}
+// 方剂名称近似判断
+function isPartialGuess(inName,tarName){
+    if(inName === tarName) return false;
+    return tarName.includes(inName) || inName.includes(tarName);
+}
+// 提交校验逻辑
+function checkPrescription(){
+    const v = inputPrescription.value.trim();
+    if(!v){
+        $("result").innerHTML = `<span class="no">请输入方剂名称</span>`;
+        return;
+    }
+    const guessItem = allList.find(f=>f.name===v);
+    if(!guessItem){
+        $("result").innerHTML = `<span class="no">不存在该方剂，请核对名称</span>`;
+        return;
+    }
+    guessRecordList.push({guessItem});
+    renderGuessTable();
+    if(v === current.name){
+        $("result").innerHTML = `<span class="ok">✅ 回答正确！方剂：${current.name}</span>`;
+        answerUnlocked = true;
+        nextBtn.classList.add("allow");
+        if(!historyList.some(x=>x.name===current.name)){
+            historyList.unshift(current);
+            renderHistory();
+        }
+    }else{
+        wrongCount++;
+        if(gameMode === "normal"){
+            if(level<5) level++;
+            renderClues();
+            if(wrongCount>=6){
+                inputPrescription.classList.add("disabled");
+                submitBtn.classList.add("disabled");
+                $("result").innerHTML = `<span class="no">已猜错6次，正确方剂：${current.name}，5秒自动切换题目</span>`;
+                setTimeout(newGame,5000);
+                return;
+            }
+            $("result").innerHTML = isPartialGuess(v,current.name)
+                ? `<span class="part">名称相近，继续尝试（错误${wrongCount}/6）</span>`
+                : `<span class="no">答案错误（错误${wrongCount}/6）</span>`;
+        }else{
+            if(wrongCount >=8) showAnsBtn.classList.add("allow");
+            $("result").innerHTML = isPartialGuess(v,current.name)
+                ? `<span class="part">名称相近，继续尝试（已错${wrongCount}次）</span>`
+                : `<span class="no">猜测错误（已错${wrongCount}次）</span>`;
+        }
+    }
+}
+// 弹窗查看完整答案
+function showAnswer(){
+    alert(`【正确方剂详情】
+名称：${current.name}
+功效：${current.gx}
+主治：${current.zz}
+君药：${current.jun}
+全部药材：${current.all}
+分类：${current.typeName}`);
+    answerUnlocked = true;
+    nextBtn.classList.add("allow");
+}
+// 历史答对卡片渲染
+function renderHistory(){
+    if(historyList.length===0){
+        $("historyBox").innerHTML = '<div class="empty-tip">成功答对方剂后，会在此展示详情</div>';
+        return;
+    }
+    let html = "";
+    historyList.forEach(f=>{
+        html += `
+        <div class="history-item">
+          <div class="name">${f.name}</div>
+          <p><strong>功效：</strong>${f.gx}</p>
+          <p><strong>主治：</strong>${f.zz}</p>
+          <p><strong>君药：</strong>${f.jun}</p>
+          <p><strong>类别：</strong>${f.typeName}</p>
+        </div>`
+    })
+    $("historyBox").innerHTML = html;
+}
+window.onload = newGame;
+</script>
+</body>
+</html>
